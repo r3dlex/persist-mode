@@ -14,13 +14,18 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: tools/package-lock.json
       - run: npm ci
+        working-directory: tools
       - name: Type check (tsc --noEmit, strict)
         run: npm run typecheck
+        working-directory: tools
       - name: Validate SKILL.md frontmatter and plugin manifests
         run: npm run validate
+        working-directory: tools
       - name: Adapters in sync with canonical SKILL.md
         run: npm run check
+        working-directory: tools
       - name: Shellcheck
         run: shellcheck install.sh
       - name: PSScriptAnalyzer
@@ -41,9 +46,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: tools/package-lock.json
       - run: npm ci
+        working-directory: tools
       - name: Test install.sh in a temp HOME
         run: npm run test:install
+        working-directory: tools
   install-ps1:
     runs-on: windows-latest
     steps:
@@ -52,6 +60,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: tools/package-lock.json
       - run: npm ci
+        working-directory: tools
       - name: Test install.ps1 in a temp USERPROFILE
         run: npm run test:install:ps1
+        working-directory: tools

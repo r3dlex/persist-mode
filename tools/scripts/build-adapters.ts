@@ -9,7 +9,7 @@ import { parse as parseToml } from "smol-toml";
 import { ROOT, SKILL_PATH, readText, splitSkill } from "./lib.ts";
 
 const REPO_URL = "https://github.com/r3dlex/persist-mode/blob/main/skills/persist-mode/";
-const HEADER = "<!-- GENERATED from skills/persist-mode/SKILL.md by scripts/build-adapters.ts. Do not edit. -->";
+const HEADER = "<!-- GENERATED from skills/persist-mode/SKILL.md by tools/scripts/build-adapters.ts. Do not edit. -->";
 const SHORT =
   "Carry an approved coding task through planning, shipping, verification, and review until checks pass, a budget ends, or a blocker needs the user.";
 
@@ -36,7 +36,7 @@ export function buildAdapters(): Map<string, string> {
   const tomlBody = (body + "\n## Task to persist\n\n{{args}}\n").replaceAll("\\", "\\\\");
   if (tomlBody.includes("'''")) throw new Error("SKILL.md body must not contain ''' (breaks TOML)");
   const toml =
-    "# GENERATED from skills/persist-mode/SKILL.md by scripts/build-adapters.ts. Do not edit.\n" +
+    "# GENERATED from skills/persist-mode/SKILL.md by tools/scripts/build-adapters.ts. Do not edit.\n" +
     `description = "${SHORT}"\n` +
     `prompt = '''\n${tomlBody}'''\n`;
   const parsed = parseToml(toml);

@@ -132,6 +132,48 @@ if (existsSync(rootPluginPath) && existsSync(codexPluginPath) && existsSync(code
   }
 }
 
+const rootPackagePath = join(ROOT, "package.json");
+const pluginEntryPath = join(ROOT, "index.js");
+if (!existsSync(rootPackagePath)) {
+  errors.push("missing root package.json");
+} else {
+  const rootPackage: unknown = JSON.parse(readText(rootPackagePath));
+  if (!isRecord(rootPackage)) {
+    errors.push("root package.json must be an object");
+  } else {
+    for (const key of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+      const value = rootPackage[key];
+      if (value !== undefined && (!isRecord(value) || Object.keys(value).length > 0)) {
+        errors.push(`root package.json must not declare ${key}`);
+      }
+    }
+    const exportsField = rootPackage["exports"];
+    if (rootPackage["main"] !== "./index.js" || !isRecord(exportsField) || exportsField["."] !== "./index.js") {
+      errors.push("root package.json must export ./index.js as the OpenCode plugin entry");
+    }
+  }
+}
+if (!existsSync(pluginEntryPath)) {
+  errors.push("missing index.js OpenCode plugin entry");
+} else {
+  const entry = readText(pluginEntryPath);
+  for (const match of entry.matchAll(/\b(?:import|export)\b[\s\S]*?\bfrom\s+["']([^"']+)["']/g)) {
+    const spec = match[1];
+    if (spec !== undefined && !spec.startsWith("node:")) {
+      errors.push(`index.js imports a package (${spec}); the OpenCode entry may import Node builtins only`);
+    }
+  }
+  if (/\brequire\s*\(/.test(entry) || /\bimport\s*\(/.test(entry)) {
+    errors.push("index.js must not use require() or dynamic import()");
+  }
+  if (!entry.includes('id: "persist-mode"') || !entry.includes("async setup(") || !entry.includes("async server(")) {
+    errors.push("index.js must export id persist-mode with setup() and server()");
+  }
+  if (!entry.includes("autoinvoke: false")) {
+    errors.push("index.js must register persist-mode with autoinvoke false");
+  }
+}
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`ERROR: ${e}`);
   process.exit(1);

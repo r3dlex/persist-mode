@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ROOT: string = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const ROOT: string = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const SKILL_NAME = "persist-mode";
 export const SKILL_DIR: string = join(ROOT, "skills", SKILL_NAME);
 export const SKILL_PATH: string = join(SKILL_DIR, "SKILL.md");

@@ -97,21 +97,17 @@ codex plugin marketplace add r3dlex/persist-mode
 codex plugin add persist-mode@persist-mode
 ```
 
-OpenCode cannot register this skill through a zero-dependency plugin. Current
-OpenCode plugin APIs load a JavaScript module, and both the V1 API
-(`@opencode-ai/plugin`) and the V2 API (`@opencode/plugin`) need that package to
-add skills or commands. The native path is skill and command discovery:
+OpenCode V2 (`@opencode/cli`):
 
 ```bash
-git clone https://github.com/r3dlex/persist-mode.git
-cd persist-mode
-./install.sh --tool opencode
+opencode plugin add github:r3dlex/persist-mode
 ```
 
-That copies `skills/persist-mode/` to `~/.config/opencode/skills/persist-mode/`
-and `adapters/opencode/commands/persist-mode.md` to
-`~/.config/opencode/commands/persist-mode.md`. No plugin package is installed.
-Invoke with `/persist-mode <task>`, or `@persist-mode` to load the skill.
+The plugin entry is `index.js`. It imports only Node builtins. On V2 it registers
+the canonical `skills/persist-mode/SKILL.md` with autoinvoke off, and a
+`/persist-mode` command that starts that skill with the user's prompt. The root
+`package.json` has no dependencies, so the install does not pull in CI tooling
+and does not run a build.
 
 Copy install, for tools that are not using the plugin path above:
 
@@ -195,8 +191,9 @@ same effect. Invoke it by name.
 
 ### OpenCode
 
-- A zero-dependency OpenCode plugin cannot register this skill. V1 plugins are JavaScript modules loaded from `.opencode/plugins/` or an npm `plugin` entry. V2 plugins register skills only through `@opencode/plugin`. Neither path is used here.
-- Native discovery: `./install.sh --tool opencode` copies the canonical skill to `~/.config/opencode/skills/persist-mode/` and the command to `~/.config/opencode/commands/persist-mode.md`. OpenCode also reads `~/.claude/skills` and `~/.agents/skills`.
+- V2 plugin: `opencode plugin add github:r3dlex/persist-mode`. `index.js` registers the canonical skill and the `/persist-mode` command. The skill stays explicitly invoked.
+- V1 (`opencode-ai` 1.x): the same entry's `server()` config hook adds the `skills/` directory and the `persist-mode` command. V1 `opencode plugin` installs an npm module name, not a git URL.
+- Copy install remains available: `./install.sh --tool opencode` copies the skill to `~/.config/opencode/skills/persist-mode/` and the command to `~/.config/opencode/commands/persist-mode.md`.
 - Run `/persist-mode <task>`.
 
 ## Repository layout
@@ -210,10 +207,13 @@ adapters/                          GENERATED command/prompt files (OpenCode, Cop
 plugin.json                        Agent Plugins manifest used by Codex
 .codex-plugin/plugin.json          Codex compatibility manifest
 .agents/plugins/marketplace.json   Codex repo marketplace
+index.js                           OpenCode plugin entry (no package imports)
+package.json                       OpenCode package manifest, no dependencies
 install.sh / install.ps1           installers for macOS/Linux and Windows (same flags)
-scripts/build-adapters.ts          regenerates adapters/ from SKILL.md (--check in CI)
-scripts/validate-skill.ts          checks frontmatter against the Agent Skills spec
-scripts/test-install.ts            tests install.sh / install.ps1 in a temporary HOME
+tools/                             CI-only TypeScript tooling and lockfile
+tools/scripts/build-adapters.ts    regenerates adapters/ from SKILL.md (--check in CI)
+tools/scripts/validate-skill.ts    checks frontmatter, plugin manifests, and the OpenCode entry
+tools/scripts/test-install.ts      tests install.sh / install.ps1 in a temporary HOME
 docs/                              Reddit and LinkedIn launch-post drafts
 ```
 
@@ -223,6 +223,7 @@ Edit only `skills/persist-mode/`. Tooling is TypeScript with strict types, run d
 (native type stripping, no build step):
 
 ```bash
+cd tools
 npm ci
 npm run build              # regenerate adapters/
 npm test                   # tsc --noEmit, validate, sync check, install.sh test
