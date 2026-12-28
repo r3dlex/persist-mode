@@ -188,6 +188,20 @@ export default {
             fix: "Keep the fork guard, concurrency cancellation, read-only permissions, and credential isolation",
           });
         }
+        if (!/mutation:[\s\S]*?runs-on:\s*ubuntu-24\.04/u.test(text)) {
+          ctx.report.violation({
+            message: "The mutation job must run on GitHub-hosted ubuntu-24.04",
+            file,
+            fix: "Set the mutation job runs-on to ubuntu-24.04",
+          });
+        }
+        if (/ubuntu-latest/u.test(text)) {
+          ctx.report.violation({
+            message: "ubuntu-latest is forbidden because self-hosted runners also carry that label",
+            file,
+            fix: "Use ubuntu-24.04 for the GitHub-hosted mutation job",
+          });
+        }
         if (/pull_request_target/u.test(text)) {
           ctx.report.violation({
             message: "pull_request_target is forbidden on self-hosted CI",

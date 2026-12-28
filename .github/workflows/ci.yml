@@ -74,9 +74,9 @@ jobs:
           retention-days: 90
 
   mutation:
-    name: mutation (linux-x64)
+    name: mutation (ubuntu-24.04)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ["self-hosted", "Linux", "X64", "r3dlex-org"]
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: mutation-linux-x64
+          name: mutation-ubuntu-24.04
           path: .persist-ci/mutation.json
           include-hidden-files: true
           retention-days: 90

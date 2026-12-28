@@ -220,7 +220,8 @@ pnpm exec archgate check --strict
 pnpm exec stryker run stryker.config.json
 ```
 
-CI runs those gates on the self-hosted Linux x64, Linux ARM64, and macOS ARM64 runners.
+CI runs the quality gates on the self-hosted Linux x64, Linux ARM64, and macOS ARM64 runners.
+Mutation testing runs on the GitHub-hosted `ubuntu-24.04` runner.
 Coverage must stay at or above 90% for lines, statements, branches, and functions.
 Mutation testing fails CI when the score is below 70.
 `tools/vitest.config.ts` and `tools/vitest.config.stryker.ts` are included in coverage and
@@ -231,7 +232,7 @@ with checksum-locked Bun 1.4.5. It does not download Archgate from another repos
 Trivy scans the filesystem for high and critical vulnerabilities, secrets, and
 misconfiguration. The Archgate workflow rule checks the GitHub Actions file: fork heads,
 concurrency cancellation, pinned action SHAs, read-only permissions, and credential isolation.
-Pull requests from forks do not run the self-hosted jobs. Workflow runs from external
+Pull requests from forks do not run the CI jobs. Workflow runs from external
 contributors also wait for maintainer approval (`all_external_contributors`).
 Installing the plugin does not install that tooling.
 
