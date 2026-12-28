@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
-import { appendFileSync, chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { runOrThrow } from "../src/exec.ts";
@@ -116,11 +125,14 @@ export async function buildArmArchgate(): Promise<void> {
   if (!spec?.sourceUrl || !spec.bunUrl) throw new Error("Missing linux-arm64 Archgate build pins");
   const source = await download({ url: spec.sourceUrl, sha256: spec.sourceSha256 });
   const bunZip = await download({ url: spec.bunUrl, sha256: spec.bunSha256 });
-  const bunEntry = zipEntry(bunZip, "bun");
-  if (!bunEntry) throw new Error("bun is not in the archive");
   const directory = toolDirectory("archgate");
-  const bun = join(directory, "bun");
-  writeFileSync(bun, bunEntry.data, { mode: 0o755 });
+  const bunArchive = join(directory, "bun.zip");
+  writeFileSync(bunArchive, bunZip);
+  rmSync(join(directory, "bun-linux-aarch64"), { recursive: true, force: true });
+  runOrThrow(["unzip", "-o", "-q", bunArchive, "-d", directory], process.cwd());
+  const bun = join(directory, "bun-linux-aarch64", "bun");
+  if (!existsSync(bun)) throw new Error("bun is not in the archive");
+  chmodSync(bun, 0o755);
   const bunVersion = runOrThrow([bun, "--version"], process.cwd()).trim();
   if (bunVersion !== spec.bunVersion) throw new Error(`bun version mismatch: ${bunVersion}`);
   const archive = join(directory, "archgate-src.tar.gz");

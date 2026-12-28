@@ -115,8 +115,12 @@ describe("provision installs", () => {
     const trivyBytes = readFileSync(trivyTar);
 
     if (platform === "linux-arm64") {
-      const bunBin = script('console.log("1.4.5")');
-      const bunZip = storedZip("bun-linux-aarch64/bun", bunBin);
+      const bunDir = join(root, "bun-linux-aarch64");
+      mkdirSync(bunDir);
+      writeFileSync(join(bunDir, "bun"), script('console.log("1.4.5")'), { mode: 0o755 });
+      const bunZipPath = join(root, "bun.zip");
+      run(["zip", "-q", "-r", bunZipPath, "bun-linux-aarch64"], root);
+      const bunZip = readFileSync(bunZipPath);
       const sourceTar = join(root, "src.tar.gz");
       const sourceRoot = join(root, "cli-0.63.0");
       mkdirSync(join(sourceRoot, "src"), { recursive: true });
@@ -239,7 +243,12 @@ describe("provision installs", () => {
     mkdirSync(runnerTemp);
     const githubPath = join(root, "github-path");
     writeFileSync(githubPath, "");
-    const bunZip = storedZip("bun-linux-aarch64/bun", script('console.log("1.4.5")'));
+    const bunDir = join(root, "bun-linux-aarch64");
+    mkdirSync(bunDir);
+    writeFileSync(join(bunDir, "bun"), script('console.log("1.4.5")'), { mode: 0o755 });
+    const bunZipPath = join(root, "bun.zip");
+    run(["zip", "-q", "-r", bunZipPath, "bun-linux-aarch64"], root);
+    const bunZip = readFileSync(bunZipPath);
     const sourceRoot = join(root, "cli-0.63.0");
     mkdirSync(join(sourceRoot, "src"), { recursive: true });
     writeFileSync(join(sourceRoot, "src", "cli.ts"), "export {}\n");
@@ -280,7 +289,12 @@ describe("provision installs", () => {
       writeFileSync(assetsPath, JSON.stringify({ archgate: {} }));
       prepareEnvironment();
       await expect(buildArmArchgate()).rejects.toThrow(/Missing/);
-      const emptyBun = storedZip("other", Buffer.from("x"));
+      const emptyDir = join(root, "empty-bun");
+      mkdirSync(emptyDir);
+      writeFileSync(join(emptyDir, "readme.txt"), "no bun\n");
+      const emptyZipPath = join(root, "empty-bun.zip");
+      run(["zip", "-q", "-r", emptyZipPath, "empty-bun"], root);
+      const emptyBun = readFileSync(emptyZipPath);
       const sourceAgain = readFileSync(join(root, "src.tar.gz"));
       writeFileSync(
         assetsPath,
