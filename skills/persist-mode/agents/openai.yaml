@@ -1,0 +1,7 @@
+interface:
+  display_name: "Persist mode"
+  short_description: "Budgeted long-running coding loop with plan approval, gates, and review"
+  default_prompt: "Use $persist-mode to carry this approved task through planning, shipping, verification, and review."
+
+policy:
+  allow_implicit_invocation: false

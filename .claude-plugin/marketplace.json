@@ -1,0 +1,12 @@
+{
+  "name": "persist-mode",
+  "description": "Marketplace for the persist-mode agent skill",
+  "owner": { "name": "Andre Burgstahler", "url": "https://github.com/r3dlex" },
+  "plugins": [
+    {
+      "name": "persist-mode",
+      "source": "./",
+      "description": "Carry an approved coding task through a budgeted, gated loop."
+    }
+  ]
+}
