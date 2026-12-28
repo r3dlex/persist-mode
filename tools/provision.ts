@@ -109,7 +109,7 @@ async function installDeno(): Promise<void> {
   appendFileSync(required("GITHUB_ENV"), `DENO_BIN=${binary}\n`);
 }
 
-async function installTarTool(tool: "archgate" | "trivy"): Promise<void> {
+export async function installTarTool(tool: "archgate" | "trivy"): Promise<void> {
   const asset = assets[tool]?.[platform] as Asset | undefined;
   if (!asset?.url) throw new Error(`Missing ${tool} asset for ${platform}`);
   const bytes = await download(asset);

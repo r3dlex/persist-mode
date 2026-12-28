@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/exec.ts";
-import { buildArmArchgate, prepareEnvironment, provision, zipEntry } from "../tools/provision.ts";
+import { buildArmArchgate, installTarTool, prepareEnvironment, provision, zipEntry } from "../tools/provision.ts";
 
 vi.mock("../src/exec.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/exec.ts")>();
@@ -374,6 +374,45 @@ describe("provision installs", () => {
     await expect(provision("deno")).rejects.toThrow(/checksum mismatch/);
     writeAssets(sha(denoBin));
     await expect(provision("deno")).rejects.toThrow(/version mismatch/);
+    delete process.env.PERSIST_TOOL_ASSETS;
+  });
+
+  it("installs a checksum-locked tar tool on every platform", async () => {
+    const root = mkdtempSync(join(tmpdir(), "persist-tar-"));
+    temps.push(root);
+    const runnerTemp = join(root, "temp");
+    mkdirSync(runnerTemp);
+    const githubPath = join(root, "github-path");
+    writeFileSync(githubPath, "");
+    const pack = join(root, "pack");
+    mkdirSync(pack);
+    writeFileSync(join(pack, "archgate"), script('console.log("0.63.0")'), { mode: 0o755 });
+    const archive = join(root, "archgate.tar.gz");
+    run(["tar", "-czf", archive, "-C", pack, "archgate"], root);
+    const bytes = readFileSync(archive);
+    const platform = `${process.platform}-${process.arch}`;
+    const assetsPath = join(root, "tool-assets.json");
+    writeFileSync(
+      assetsPath,
+      JSON.stringify({
+        archgate: {
+          [platform]: {
+            url: "https://github.com/archgate/cli/releases/download/v0.63.0/archgate.tar.gz",
+            sha256: sha(bytes),
+          },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", async () => ({ ok: true, status: 200, arrayBuffer: async () => bytes }));
+    process.env.EXPECTED_PLATFORM = platform;
+    process.env.RUNNER_TEMP = runnerTemp;
+    process.env.GITHUB_RUN_ID = "6";
+    process.env.GITHUB_RUN_ATTEMPT = "1";
+    process.env.GITHUB_PATH = githubPath;
+    process.env.PERSIST_TOOL_ASSETS = assetsPath;
+    prepareEnvironment();
+    await installTarTool("archgate");
+    expect(readFileSync(githubPath, "utf8")).toContain("persist-archgate-quality");
     delete process.env.PERSIST_TOOL_ASSETS;
   });
 
