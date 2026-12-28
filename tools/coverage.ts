@@ -13,11 +13,13 @@ interface Summary {
     branches: Metric;
     functions: Metric;
   };
+  [file: string]: unknown;
 }
 
 export function evaluateCoverage(summaryText: string, policyText: string): { lines: string[]; failed: boolean } {
   const policy = JSON.parse(policyText) as {
     minimum: { lines: number; statements: number; branches: number; functions: number };
+    files?: string[];
   };
   const summary = JSON.parse(summaryText) as Summary;
   const names = ["lines", "statements", "branches", "functions"] as const;
@@ -29,6 +31,18 @@ export function evaluateCoverage(summaryText: string, policyText: string): { lin
     const pct = metric.total === 0 ? 100 : (metric.covered / metric.total) * 100;
     lines.push(`${name}: ${metric.covered}/${metric.total} (${pct.toFixed(2)}%) floor ${floor}`);
     if (pct + Number.EPSILON < floor) failed = true;
+  }
+  const claimed = policy.files ?? [];
+  if (claimed.length === 0) {
+    lines.push("missing coverage file list");
+    failed = true;
+  }
+  const reported = Object.keys(summary).filter((key) => key !== "total");
+  for (const file of claimed) {
+    const present = reported.some((key) => key === file || key.endsWith(`/${file}`));
+    if (present) continue;
+    lines.push(`missing from coverage report: ${file}`);
+    failed = true;
   }
   return { lines, failed };
 }

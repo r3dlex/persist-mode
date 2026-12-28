@@ -128,6 +128,7 @@ describe("provision installs", () => {
       },
       archgate: { version: "0.63.0" },
       trivy: { version: "0.77.0" },
+      zizmor: { version: "1.33.1" },
     };
 
     const archgateBin = script('console.log("0.63.0")');
@@ -138,10 +139,14 @@ describe("provision installs", () => {
     mkdirSync(pack);
     writeFileSync(join(pack, "archgate"), archgateBin, { mode: 0o755 });
     writeFileSync(join(pack, "trivy"), trivyBin, { mode: 0o755 });
+    writeFileSync(join(pack, "zizmor"), script('console.log("zizmor")'), { mode: 0o755 });
     run(["tar", "-czf", archgateTar, "-C", pack, "archgate"], root);
     run(["tar", "-czf", trivyTar, "-C", pack, "trivy"], root);
+    const zizmorTar = join(root, "zizmor.tar.gz");
+    run(["tar", "-czf", zizmorTar, "-C", pack, "zizmor"], root);
     const archgateBytes = readFileSync(archgateTar);
     const trivyBytes = readFileSync(trivyTar);
+    const zizmorBytes = readFileSync(zizmorTar);
 
     if (platform === "linux-arm64") {
       const bunZip = archiveZip("bun-linux-aarch64/bun", script('console.log("1.4.5")'));
@@ -171,8 +176,18 @@ describe("provision installs", () => {
         url: "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy.tar.gz",
         sha256: sha(trivyBytes),
       };
+      (assets.zizmor as Record<string, unknown>)[platform] = {
+        url: "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor.tar.gz",
+        sha256: sha(zizmorBytes),
+      };
       vi.stubGlobal("fetch", async (url: string) => {
-        const body = url.includes("deno") ? denoZip : url.includes("trivy") ? trivyBytes : archgateBytes;
+        const body = url.includes("deno")
+          ? denoZip
+          : url.includes("trivy")
+            ? trivyBytes
+            : url.includes("zizmor")
+              ? zizmorBytes
+              : archgateBytes;
         return { ok: true, status: 200, arrayBuffer: async () => body };
       });
     }

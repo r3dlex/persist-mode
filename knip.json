@@ -12,6 +12,7 @@
         "coverage.ts",
         "provision.ts",
         "build-adapters.ts",
+        "workflow-scan.ts",
         "vitest.config.ts",
         "vitest.config.stryker.ts"
       ],

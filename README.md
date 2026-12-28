@@ -224,14 +224,23 @@ CI runs the quality gates on the self-hosted Linux x64, Linux ARM64, and macOS A
 Mutation testing runs on the GitHub-hosted `ubuntu-24.04` runner.
 Coverage must stay at or above 90% for lines, statements, branches, and functions.
 Mutation testing fails CI when the score is below 70.
-`tools/vitest.config.ts` and `tools/vitest.config.stryker.ts` are included in coverage and
-duplication checks. They are excluded from mutation because they configure the test runner
-rather than product behavior.
+The coverage gate fails if any file listed in `coverage.json` is missing from the coverage report,
+and the 90% floor still applies to lines, statements, branches, and functions.
+`tools/vitest.config.ts` is excluded from coverage because Vitest loads it before coverage
+instrumentation starts, so it never appears in `coverage-summary.json`.
+`tools/vitest.config.stryker.ts` stays in the coverage set because the tests import it.
+Both Vitest configs are included in duplication checks and excluded from mutation because they
+configure the test runner rather than product behavior.
 On Linux ARM64, CI builds Archgate 0.63.0 from the checksum-locked upstream source archive
 with checksum-locked Bun 1.4.5. It does not download Archgate from another repository.
-Trivy scans the filesystem for high and critical vulnerabilities, secrets, and
-misconfiguration. The Archgate workflow rule checks the GitHub Actions file: fork heads,
-concurrency cancellation, pinned action SHAs, read-only permissions, and credential isolation.
+Trivy keeps the filesystem command `trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 .`.
+That scan covers dependency vulnerabilities and secrets. Its misconfiguration scanner only
+inspects recognized infrastructure files, and this repository currently has none, so Trivy
+reports zero config files and does not audit `.github/workflows/ci.yml`.
+zizmor 1.33.1 audits the GitHub Actions workflow, fails CI on high findings, and the CI step
+also proves that zizmor names `ci.yml` and rejects a bad workflow fixture.
+The Archgate workflow rule checks fork heads, concurrency cancellation, pinned action SHAs,
+read-only permissions, and credential isolation.
 Pull requests from forks do not run the CI jobs. Workflow runs from external
 contributors also wait for maintainer approval (`all_external_contributors`).
 Installing the plugin does not install that tooling.

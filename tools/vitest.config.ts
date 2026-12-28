@@ -22,7 +22,7 @@ export default defineConfig({
         "tools/provision.ts",
         "tools/coverage.ts",
         "tools/build-adapters.ts",
-        "tools/vitest.config.ts",
+        "tools/workflow-scan.ts",
         "tools/vitest.config.stryker.ts",
       ],
       exclude: [],

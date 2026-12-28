@@ -109,7 +109,7 @@ async function installDeno(): Promise<void> {
   appendFileSync(required("GITHUB_ENV"), `DENO_BIN=${binary}\n`);
 }
 
-export async function installTarTool(tool: "archgate" | "trivy"): Promise<void> {
+export async function installTarTool(tool: "archgate" | "trivy" | "zizmor"): Promise<void> {
   const asset = assets[tool]?.[platform] as Asset | undefined;
   if (!asset?.url) throw new Error(`Missing ${tool} asset for ${platform}`);
   const bytes = await download(asset);
@@ -171,7 +171,10 @@ export async function provision(mode: string | undefined): Promise<void> {
   else if (mode === "tools") {
     if (platform === "linux-arm64") await buildArmArchgate();
     else await installTarTool("archgate");
-    if (platform === "linux-x64") await installTarTool("trivy");
+    if (platform === "linux-x64") {
+      await installTarTool("trivy");
+      await installTarTool("zizmor");
+    }
   } else throw new Error("usage: provision.ts deno|tools");
 }
 

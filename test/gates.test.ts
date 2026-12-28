@@ -97,7 +97,10 @@ describe("gates and exec", () => {
 
 describe("coverage, adapters, and runner config", () => {
   it("fails coverage below the floor and passes an empty total", () => {
-    const policy = JSON.stringify({ minimum: { lines: 90, statements: 90, branches: 90, functions: 90 } });
+    const policy = JSON.stringify({
+      minimum: { lines: 90, statements: 90, branches: 90, functions: 90 },
+      files: ["index.ts"],
+    });
     const low = JSON.stringify({
       total: {
         lines: { pct: 10, covered: 1, total: 10 },
@@ -105,6 +108,7 @@ describe("coverage, adapters, and runner config", () => {
         branches: { pct: 10, covered: 1, total: 10 },
         functions: { pct: 10, covered: 1, total: 10 },
       },
+      "/repo/index.ts": {},
     });
     const empty = JSON.stringify({
       total: {
@@ -113,9 +117,15 @@ describe("coverage, adapters, and runner config", () => {
         branches: { pct: 100, covered: 0, total: 0 },
         functions: { pct: 100, covered: 0, total: 0 },
       },
+      "index.ts": {},
     });
     expect(evaluateCoverage(low, policy).failed).toBe(true);
     expect(evaluateCoverage(empty, policy).failed).toBe(false);
+    expect(evaluateCoverage(JSON.stringify({ total: JSON.parse(empty).total }), policy).failed).toBe(true);
+    expect(
+      evaluateCoverage(empty, JSON.stringify({ minimum: { lines: 90, statements: 90, branches: 90, functions: 90 } }))
+        .failed,
+    ).toBe(true);
   });
 
   it("builds adapters from the canonical skill and keeps them in sync", () => {
@@ -195,11 +205,18 @@ describe("coverage, adapters, and runner config", () => {
           branches: { pct: 100, covered: 1, total: 1 },
           functions: { pct: 100, covered: 1, total: 1 },
         },
+        "index.ts": {},
       }),
     );
-    writeFileSync(policy, JSON.stringify({ minimum: { lines: 90, statements: 90, branches: 90, functions: 90 } }));
+    writeFileSync(
+      policy,
+      JSON.stringify({ minimum: { lines: 90, statements: 90, branches: 90, functions: 90 }, files: ["index.ts"] }),
+    );
     expect(runCoverageCli(summary, policy)).toBe(0);
-    writeFileSync(policy, JSON.stringify({ minimum: { lines: 100, statements: 100, branches: 100, functions: 100 } }));
+    writeFileSync(
+      policy,
+      JSON.stringify({ minimum: { lines: 100, statements: 100, branches: 100, functions: 100 }, files: ["index.ts"] }),
+    );
     writeFileSync(
       summary,
       JSON.stringify({
@@ -209,6 +226,7 @@ describe("coverage, adapters, and runner config", () => {
           branches: { pct: 50, covered: 1, total: 2 },
           functions: { pct: 50, covered: 1, total: 2 },
         },
+        "index.ts": {},
       }),
     );
     expect(runCoverageCli(summary, policy)).toBe(1);

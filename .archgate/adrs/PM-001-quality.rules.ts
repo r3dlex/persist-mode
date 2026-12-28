@@ -188,6 +188,13 @@ export default {
             fix: "Keep the fork guard, concurrency cancellation, read-only permissions, and credential isolation",
           });
         }
+        if (!text.includes("node tools/workflow-scan.ts")) {
+          ctx.report.violation({
+            message: "CI must run the zizmor workflow audit",
+            file,
+            fix: "Add node tools/workflow-scan.ts on the linux-x64 quality job",
+          });
+        }
         if (!/mutation:[\s\S]*?runs-on:\s*ubuntu-24\.04/u.test(text)) {
           ctx.report.violation({
             message: "The mutation job must run on GitHub-hosted ubuntu-24.04",
@@ -238,6 +245,17 @@ export default {
             message: "Tool assets must not download from Superman",
             file,
             fix: "Build or fetch Archgate from an independent checksum-locked source",
+          });
+        }
+        if (
+          !text.includes(
+            "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
+          )
+        ) {
+          ctx.report.violation({
+            message: "zizmor must be pinned to a checksum-locked upstream release",
+            file,
+            fix: "Pin the zizmor linux-x64 tarball and its SHA-256",
           });
         }
         if (!text.includes("https://github.com/archgate/cli/archive/refs/tags/v0.63.0.tar.gz")) {

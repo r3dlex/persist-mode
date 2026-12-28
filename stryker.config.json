@@ -11,7 +11,8 @@
     "tools/gates.ts",
     "tools/provision.ts",
     "tools/coverage.ts",
-    "tools/build-adapters.ts"
+    "tools/build-adapters.ts",
+    "tools/workflow-scan.ts"
   ],
   "mutator": { "excludedMutations": ["StringLiteral", "ObjectLiteral", "ArrayDeclaration"] },
   "thresholds": { "high": 80, "low": 70, "break": 70 },
