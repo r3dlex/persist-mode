@@ -4,8 +4,9 @@
 
 An [Agent Skill](https://agentskills.io) for persistent, long-running coding work. It carries an
 approved task or ticket list through planning, shipping, verification, and review until the
-project's checks pass, a budget or deadline ends, or a blocker needs the user. It works in Claude
-Code, OpenAI Codex, GitHub Copilot, Cursor, Gemini CLI, Google Antigravity, and OpenCode.
+project's checks pass, a budget or deadline ends, or a blocker needs the user. It is packaged
+for Claude Code, OpenAI Codex, GitHub Copilot, Cursor, Gemini CLI, Google Antigravity, and
+OpenCode.
 
 The skill is named `persist-mode` so it does not collide with broomva's existing
 [`persist`](https://github.com/broomva/skills/tree/main/skills/orchestration/persist) skill.
@@ -23,7 +24,10 @@ Ask for a long-running run, or invoke `/persist-mode <task>`. The agent then:
 1. Records scope, a deadline, item and attempt caps, and merge off by default.
 2. Takes an autonomy mode the human chooses: `autonomous`, `on-the-loop`, `in-the-loop`, or
    `hybrid`.
-3. Writes a plan and waits for approval before shipping.
+3. Writes a plan. Shipping waits until the plan is approved. In `autonomous` and
+   `on-the-loop`, independent review can approve the plan; in `in-the-loop`, or when the user
+   kept plan approval, the user approves it. If no separate reviewer can start, the user is
+   asked. The plan is never self-approved.
 4. Loops: do the next approved step, run the project's checks, review, record.
 5. Winds down with an honest report: verified SHAs, open PRs, parked work, waiting decisions,
    and whether review was independent.
@@ -37,9 +41,11 @@ gate-integrity against a launch baseline, and merge only when the user allowed i
 A generic "keep going until verified, with a ledger and a budget" loop already exists in public
 skills and harness features. persist-mode is the governance layer around that loop:
 
-- planning followed by approval before shipping
-- autonomy modes chosen by the human, plus decisions the human keeps
-- independent review, with a labelled **self-reviewed, not independent** fallback
+- planning followed by approval before shipping, with approval following the autonomy mode
+- autonomy modes chosen by the human; by default the mandate covers planning decisions, and
+  the human can keep any of them
+- independent review of plans and changes; labelled **self-reviewed, not independent** fallback
+  for changes only
 - a ledger in the git directory, never committed, with secrets kept out
 - no destructive git commands
 - gate-integrity checks, merge off by default, and an honest wind-down report
@@ -60,10 +66,10 @@ More context: [skills/persist-mode/references/prior-art.md](skills/persist-mode/
 
 ## Fuller gated workflow
 
-This repo is independent of [r3dlex/superman](https://github.com/r3dlex/superman). Superman is
-the fuller gated workflow: plan approval recorded outside the chat, merge-blocking gates on the
-head SHA, and approval by a separate review identity. persist-mode does not depend on Superman
-internals.
+This repo is independent of [r3dlex/superman](https://github.com/r3dlex/superman). That link is
+a reference to a fuller gated workflow: plan approval recorded outside the chat, merge-blocking
+gates on the head SHA, and approval by a separate review identity. persist-mode does not depend
+on Superman, and any stricter workflow the project already uses still applies.
 
 ## Pairing with deepen-prompt
 

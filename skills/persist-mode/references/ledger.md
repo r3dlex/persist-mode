@@ -24,12 +24,14 @@ Outside git, use a file under the OS temp directory and tell the user the path.
 - baseline: <paths or hashes of test, lint, CI, and gate config>
 
 ## Plan
-- status: draft | waiting-approval | approved
-- approved-by: <user, or empty>
+- status: draft | waiting-review | waiting-user | approved
+- approved-by: independent-review | user | empty
+- approval-path: <mode and whether plan approval was kept>
 - items:
   - id: <id>
     title: <title>
-    status: pending | in-progress | parked | done
+    status: pending | in-progress | parked | done | held
+    held-by: <kept decision, or empty>
     prereqs: <ids>
     branch: <name>
     sha: <sha or empty>
@@ -43,12 +45,14 @@ Outside git, use a file under the OS temp directory and tell the user the path.
 - <command> @ <sha>: exit <code>
 
 ## Review
+- plan: <finding> — fixed | withdrawn (<reason>) | answered
 - <item> @ <sha>: <finding> — fixed | withdrawn (<reason>) | answered
 
 ## Decisions
-- made: <decision> (<mode>)
+- agent: <decision> (<mode>)
+- user: <decision the user actually made>
 - waiting: <decision kept for the user>
-- kept: <decision the user reserved>
+- kept: <decision the user reserved; items and dependents held>
 
 ## Next
 - <one line>
@@ -59,4 +63,7 @@ Rules:
 - Pointers and decisions only. No secrets, tokens, passwords, or private data.
 - Redact secrets from any copied command output before it lands here.
 - A check result belongs here only after the command ran and its exit code was read directly.
+- Record agent decisions as the agent's. Never attribute a decision to the user that the user
+  did not make.
+- A kept decision holds only the affected items and their dependents.
 - On resume, re-read this file, then re-check branches, worktrees, commits, PRs, and CI.

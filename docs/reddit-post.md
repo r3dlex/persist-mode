@@ -28,16 +28,16 @@ What I wanted in one Markdown skill:
 
 - a deadline and caps, recorded at launch
 - autonomy modes the human chooses (`autonomous`, `on-the-loop`, `in-the-loop`, `hybrid`)
-- planning, then approval, then shipping
+- planning, then approval, then shipping; in autonomous and on-the-loop modes, independent review can approve the plan, and the plan is never self-approved
 - mandatory gates that are never skipped to save time
-- independent review, or a result labelled **self-reviewed, not independent**
+- independent review of changes, or a result labelled **self-reviewed, not independent**; that fallback does not approve a plan
 - a ledger in the git directory that is never committed and never holds secrets
 - no destructive git commands
 - a check that tests, lint, CI, and gate config were not weakened
 - merge off by default
 - an honest wind-down report
 
-It is independent of my Superman repo. Superman is the fuller gated workflow if you want merge-blocking gates on the head SHA and a separate review identity: https://github.com/r3dlex/superman
+It is independent of my Superman repo. That link is a reference only, for a fuller gated workflow with merge-blocking gates on the head SHA and a separate review identity: https://github.com/r3dlex/superman
 
 It pairs with deepen-prompt: deepen-prompt sharpens the task before a long run; persist-mode carries it through. https://github.com/r3dlex/deepen-prompt
 

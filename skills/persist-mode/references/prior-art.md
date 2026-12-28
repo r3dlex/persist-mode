@@ -30,11 +30,14 @@ It does not reproduce their text.
 A generic "keep going until verified, with a ledger and a budget" loop already exists. This
 skill is worth using when the run also needs:
 
-1. Planning, then human approval, then shipping. Plan approval is a gate in every autonomy
-   mode.
-2. Autonomy modes chosen by the human, plus decisions the human keeps.
-3. Independent review as the approval basis, with a labelled self-review fallback when no
-   separate reviewer can start.
+1. Planning, then approval, then shipping. Plan approval follows the autonomy mode: independent
+   review can stand in for the user's approval in `autonomous` and `on-the-loop`; the user
+   approves in `in-the-loop` or when they kept plan approval. If no separate reviewer can
+   start, the plan is not self-approved.
+2. Autonomy modes chosen by the human. By default the mandate covers planning decisions. The
+   human can keep any of them; a kept decision holds only the affected items and dependents.
+3. Independent review as the approval basis for changes, with a labelled self-review fallback
+   when no separate reviewer can start. That fallback does not approve a plan.
 4. A ledger in the git directory, never committed, with secrets kept out, and no destructive
    git commands.
 5. Gate-integrity checks against a launch baseline, merge off by default, and an honest

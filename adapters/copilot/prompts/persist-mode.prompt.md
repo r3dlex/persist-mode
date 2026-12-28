@@ -10,10 +10,10 @@ it, record it, repeat. Keep going without widening the scope until the work is v
 ends, or only the user can unblock it. This skill sequences the project's own workflow and skills.
 It replaces none of them and waives no check.
 
-This skill is independent of any other workflow overlay. For a fuller gated workflow (plan
-approval recorded outside the chat, merge-blocking gates on the head SHA, approval by a separate
-review identity), see [r3dlex/superman](https://github.com/r3dlex/superman). If that workflow is
-installed, follow its rules; they are stricter than this file.
+This skill is independent of any other workflow overlay. Any stricter workflow the project
+already uses still applies. For a fuller gated workflow (plan approval recorded outside the
+chat, merge-blocking gates on the head SHA, approval by a separate review identity), see
+[r3dlex/superman](https://github.com/r3dlex/superman) as a reference only.
 
 If the task is still vague, the user may first run
 [deepen-prompt](https://github.com/r3dlex/deepen-prompt) to sharpen it. That step is optional.
@@ -35,8 +35,10 @@ Start only when the user invoked this skill. Do not start from a schedule, a hoo
      project's own merge rules are met.
 2. Take the autonomy mode the user names: `autonomous`, `on-the-loop` (decide and report as you
    go), `in-the-loop` (ask at decisions), or `hybrid` (a mode per phase). If none is named, ask
-   once. The user may keep any decision for themselves; a kept decision waits for the user in
-   every mode. See [references/autonomy.md](https://github.com/r3dlex/persist-mode/blob/main/skills/persist-mode/references/autonomy.md).
+   once. By default the run's mandate covers all planning decisions. The user may keep any
+   decision for themselves; a kept decision waits for the user in every mode, and holds only
+   the affected items and their dependents. Other eligible work continues. See
+   [references/autonomy.md](https://github.com/r3dlex/persist-mode/blob/main/skills/persist-mode/references/autonomy.md).
 3. Find the verification commands: the repo's CI definition, `AGENTS.md`, `CLAUDE.md`, or its
    documented test, lint, typecheck, and build commands. If none can be found, stop and ask.
    Never treat "no checks" as green.
@@ -47,17 +49,25 @@ Start only when the user invoked this skill. Do not start from a schedule, a hoo
 
 ## 2. Plan, then approve, then ship
 
-Planning is mandatory. Shipping does not start until the plan is approved.
+Planning is mandatory. Shipping does not start until the plan is approved. Plan approval follows
+the chosen autonomy mode.
 
 1. Write a plan: items, order, prerequisites, verification for each item, gates, and what is out
    of scope. If the user already handed an approved plan or ticket list, record that as the
    approved scope and do not widen it. Still write a short breakdown when tickets need splitting.
-2. Present the plan and wait for the user's approval. Plan approval is a gate in every autonomy
-   mode, including `autonomous`. A vague "just do it" at launch is not approval of a plan the
-   user has not seen.
+2. Approve the plan:
+   - In `autonomous` and `on-the-loop`, and in a `hybrid` planning phase set to either, the
+     agent makes the planning decisions by default. Approve the plan with the same independent
+     review used for changes: a fresh read-only reviewer checks the plan against the scope,
+     budgets, prerequisites, and verification. Do not ask the user unless they kept plan
+     approval or a specific planning decision. `on-the-loop` reports the approved plan as it
+     goes.
+   - In `in-the-loop`, or when the user kept plan approval, the user approves the plan.
+   - If no separate reviewer can be started, do not self-approve the plan. Ask the user to
+     approve it. The labelled self-review fallback is for changes only.
 3. After approval, ship only items that are on the approved plan.
-4. A later replan counts against the replan cap and needs approval again before shipping the
-   changed items.
+4. A replan within the replan cap goes through the same approval path for that mode. Past the
+   cap, park the affected items and ask.
 
 Mandatory gates, never skipped to save time or budget:
 
@@ -76,8 +86,8 @@ If a gate cannot run, park the item and ask. Do not skip the gate.
   a git repo, use a file under the OS temp directory and tell the user where it is.
 - Keep pointers and decisions only: scope, budgets, mode, plan and approval, items and their
   status, current step, attempts, **tried and failed** (approach and why), check results with
-  exit codes and SHAs, review findings and outcomes, decisions made and decisions waiting for
-  the user.
+  exit codes and SHAs, review findings and outcomes, decisions made by the agent, decisions
+  made by the user, and decisions waiting for the user.
 - Never write secrets, tokens, passwords, or private data into the ledger. Redact them from
   copied output.
 - The ledger is a memory aid, never evidence. A check counts only when it was run and its exit
@@ -92,8 +102,8 @@ Template: [references/ledger.md](https://github.com/r3dlex/persist-mode/blob/mai
 
 Before each step, check the clock, the caps, and any new user input. Then:
 
-1. **Select** the next approved item whose prerequisites hold. Work in a branch or worktree,
-   never directly on the base branch.
+1. **Select** the next approved item whose prerequisites hold and that is not held by a kept
+   decision. Work in a branch or worktree, never directly on the base branch.
 2. **Do** the smallest verifiable step, following the project's rules and any installed skill
    that owns that step. Where the harness supports subagents, give each item to a fresh
    subagent with no inherited conversation, passing pointers to the scope, the decisions so
@@ -112,17 +122,21 @@ Before each step, check the clock, the caps, and any new user input. Then:
 
 ## 5. Independent review
 
-- Review is done by a fresh, read-only reviewer that did not author the change: a subagent
-  started with no inherited conversation, or a separate session. Give it only the diff, the
-  scope or ticket, the project standards, the check results, and earlier findings. Never give
-  it the authoring conversation or the author's argument for the change.
+- Review is done by a fresh, read-only reviewer that did not author the plan or the change: a
+  subagent started with no inherited conversation, or a separate session. For a change, give it
+  only the diff, the scope or ticket, the project standards, the check results, and earlier
+  findings. For a plan, give it only the plan, the scope, the budgets, the prerequisites, and
+  the verification commands. Never give it the authoring conversation or the author's argument.
 - Use a different model from the author's when one is available. Say in the report when the
   same model reviewed.
-- If no separate reviewer can be started, do a fresh-context self-audit of `git diff` against
-  the base, and label the result **self-reviewed, not independent**.
+- For a **change**, if no separate reviewer can be started, do a fresh-context self-audit of
+  `git diff` against the base, and label the result **self-reviewed, not independent**.
+- For a **plan**, if no separate reviewer can be started, do not self-approve. Ask the user to
+  approve the plan.
 - Every finding gets a recorded outcome: fixed, withdrawn with a reason, or answered. Findings
-  of medium severity or above must be closed before the item counts as done.
-- After fixes, review the new head again.
+  of medium severity or above must be closed before the item counts as done, and before a plan
+  counts as approved by review.
+- After fixes, review the new head again. After a revised plan, review the new plan again.
 
 ## 6. Boundaries
 
@@ -130,7 +144,8 @@ Before each step, check the clock, the caps, and any new user input. Then:
   Compare the check definitions with the baseline before declaring done; any weakening fails
   the item.
 - Never change approval, merge, identity, or permission rules, and never edit this run's budgets.
-- Never record a decision the user did not make.
+- Never attribute a decision to the user that the user did not make. Record decisions the agent
+  makes under its mode as the agent's.
 - No `git reset`, `git clean`, `git checkout --`, `git restore`, `git stash drop`, force push,
   or history rewrite. Leave uncommitted work that is not yours alone.
 - Never merge unless the setup allowed it and the project's merge rules hold on the exact head.
@@ -148,8 +163,9 @@ Before each step, check the clock, the caps, and any new user input. Then:
   something outside the model, such as a harness timeout or a wrapper process.
 - Report honestly: done and verified items with their SHAs, open PRs, parked items with
   reasons, decisions waiting for the user, every decision made under the autonomy mode, whether
-  review was independent, whether any gate was labelled rather than fully run, and the ledger
-  path. Do not claim a check, review, or harness trial that did not happen.
+  plan approval and change review were independent, whether any gate was labelled rather than
+  fully run, and the ledger path. Do not claim a check, review, or harness trial that did not
+  happen.
 - Leave the ledger in place for a later resume. Delete it only when the user asks.
 
 Report template: [references/report.md](https://github.com/r3dlex/persist-mode/blob/main/skills/persist-mode/references/report.md).

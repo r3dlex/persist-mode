@@ -12,15 +12,15 @@ There are already good public loops for "keep going until verified." What I want
 
 → a deadline and caps, recorded at launch
 → autonomy modes the human chooses
-→ planning, then approval, then shipping
+→ planning, then approval, then shipping; independent review can approve the plan in autonomous modes, and the plan is never self-approved
 → gates that are never skipped to save time
-→ independent review, or a result labelled as self-review
+→ independent review of changes, or a result labelled as self-review; a plan is never self-approved
 → merge off by default
 → an honest wind-down report
 
 I packaged that as an open-source Agent Skill named persist-mode, so it does not collide with an existing skill named persist.
 
-It is independent of Superman, which remains the fuller gated workflow:
+It is independent of Superman. That link is a reference only, to the fuller gated workflow:
 https://github.com/r3dlex/superman
 
 It pairs with deepen-prompt: deepen-prompt sharpens the task before a long run; persist-mode carries it through.
