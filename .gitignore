@@ -1,1 +1,6 @@
 node_modules/
+.persist-ci/
+.stryker-tmp/
+stryker-setup-*.js
+.archgate/rules.d.ts
+coverage/

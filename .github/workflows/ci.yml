@@ -1,68 +1,96 @@
-name: CI
+name: ci
+
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
+  push:
+    branches: [main, cursor/persist-mode-skill-70be]
+
 permissions:
   contents: read
+
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: tools/package-lock.json
-      - run: npm ci
-        working-directory: tools
-      - name: Type check (tsc --noEmit, strict)
-        run: npm run typecheck
-        working-directory: tools
-      - name: Validate SKILL.md frontmatter and plugin manifests
-        run: npm run validate
-        working-directory: tools
-      - name: Adapters in sync with canonical SKILL.md
-        run: npm run check
-        working-directory: tools
-      - name: Shellcheck
-        run: shellcheck install.sh
-      - name: PSScriptAnalyzer
-        shell: pwsh
-        run: |
-          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path install.ps1 -Severity Error,Warning -ExcludeRule PSReviewUnusedParameter,PSUseShouldProcessForStateChangingFunctions  # script-scope params used inside functions; -DryRun replaces ShouldProcess
-          $r | Format-Table -AutoSize
-          if ($r) { exit 1 }
-  install-sh:
+  quality:
+    name: quality (${{ matrix.platform }})
+    runs-on: ${{ fromJSON(matrix.runner) }}
+    timeout-minutes: 45
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - platform: darwin-arm64
+            runner: '["self-hosted","macOS","ARM64","r3dlex-org"]'
+          - platform: linux-x64
+            runner: '["self-hosted","Linux","X64","r3dlex-org"]'
+          - platform: linux-arm64
+            runner: '["self-hosted","Linux","ARM64","r3dlex-linux-arm64"]'
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: tools/package-lock.json
-      - run: npm ci
-        working-directory: tools
-      - name: Test install.sh in a temp HOME
-        run: npm run test:install
-        working-directory: tools
-  install-ps1:
-    runs-on: windows-latest
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "26.15.0"
+      - name: Install checksum-locked Deno
+        env:
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+        run: node tools/provision.ts deno
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        env:
+          npm_config_cache: ${{ runner.temp }}/npm-cache-quality-${{ github.run_id }}-${{ github.run_attempt }}
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-quality-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - run: echo "$GITHUB_WORKSPACE/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install checksum-locked Archgate and Trivy
+        env:
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+        run: node tools/provision.ts tools
+      - run: node tools/gates.ts comments
+      - run: archgate check --strict
+      - run: tsrs --noEmit
+      - run: biome ci
+      - run: vitest run --config tools/vitest.config.ts --coverage
+      - run: deno run --no-prompt --no-config --no-lock --no-npm --no-remote --allow-read tools/coverage.ts
+      - run: knip
+      - run: jscpd --config .jscpd.json index.ts src
+      - name: Trivy
+        if: matrix.platform == 'linux-x64'
+        run: trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: quality-${{ matrix.platform }}
+          path: .persist-ci/
+          include-hidden-files: true
+          retention-days: 90
+
+  mutation:
+    name: mutation (linux-x64)
+    runs-on: ["self-hosted", "Linux", "X64", "r3dlex-org"]
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: tools/package-lock.json
-      - run: npm ci
-        working-directory: tools
-      - name: Test install.ps1 in a temp USERPROFILE
-        run: npm run test:install:ps1
-        working-directory: tools
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "26.15.0"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        env:
+          npm_config_cache: ${{ runner.temp }}/npm-cache-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-mutation-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - run: echo "$GITHUB_WORKSPACE/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: stryker run stryker.config.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mutation-linux-x64
+          path: .persist-ci/mutation.json
+          include-hidden-files: true
+          retention-days: 90

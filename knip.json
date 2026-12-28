@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6.56.0/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["index.ts", "src/install.ts", "src/install-cli.ts", "test/**/*.test.ts", ".archgate/adrs/*.rules.ts"],
+      "project": ["index.ts", "src/**/*.ts", "test/**/*.ts", ".archgate/adrs/*.rules.ts"],
+      "ignoreDependencies": ["vitest", "@stryker-mutator/vitest-runner"]
+    },
+    "tools": {
+      "entry": ["gates.ts", "coverage.ts", "provision.ts", "vitest.config.ts", "vitest.config.stryker.ts"],
+      "project": ["**/*.ts"],
+      "ignoreDependencies": ["c8", "lefthook", "@stryker-mutator/vitest-runner", "@stryker-mutator/core"]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2025",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types", "./tools/node_modules/@types"],
+    "paths": {
+      "vitest": ["./tools/node_modules/vitest"],
+      "vitest/config": ["./tools/node_modules/vitest/config"],
+      "vitest/node": ["./tools/node_modules/vitest/node"]
+    },
+    "skipLibCheck": false
+  },
+  "include": [
+    "index.ts",
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "tools/gates.ts",
+    "tools/provision.ts",
+    ".archgate/adrs/*.rules.ts",
+    "tools/vitest.config.ts",
+    "tools/vitest.config.stryker.ts"
+  ]
+}

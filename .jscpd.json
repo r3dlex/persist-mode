@@ -1,0 +1,8 @@
+{
+  "threshold": 0,
+  "minTokens": 50,
+  "minLines": 5,
+  "format": ["typescript"],
+  "reporters": ["console", "json"],
+  "output": ".persist-ci/duplication"
+}

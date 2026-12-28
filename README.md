@@ -103,7 +103,7 @@ OpenCode V2 (`@opencode/cli`):
 opencode plugin add github:r3dlex/persist-mode
 ```
 
-The plugin entry is `index.js`. It imports only Node builtins. On V2 it registers
+The plugin entry is `index.ts`. It imports only Node builtins. On V2 it registers
 the canonical `skills/persist-mode/SKILL.md` with autoinvoke off, and a
 `/persist-mode` command that starts that skill with the user's prompt. The root
 `package.json` has no dependencies, so the install does not pull in CI tooling
@@ -116,27 +116,14 @@ macOS / Linux:
 ```bash
 git clone https://github.com/r3dlex/persist-mode.git
 cd persist-mode
-./install.sh                      # Claude Code + the shared ~/.agents/skills dir
-./install.sh --tool cursor,gemini # specific tools
-./install.sh --all --symlink      # everything, as symlinks to this checkout
-./install.sh --list               # show tools and paths
-./install.sh --tool claude --uninstall
+node src/install-cli.ts                      # Claude Code + the shared ~/.agents/skills dir
+node src/install-cli.ts --tool cursor,gemini # specific tools
+node src/install-cli.ts --all --symlink      # everything, as symlinks to this checkout
+node src/install-cli.ts --list               # show tools and paths
+node src/install-cli.ts --tool claude --uninstall
 ```
 
-Windows (PowerShell 5.1 or 7+); paths go under `%USERPROFILE%`:
-
-```powershell
-git clone https://github.com/r3dlex/persist-mode.git
-cd persist-mode
-.\install.ps1                          # Claude Code + %USERPROFILE%\.agents\skills
-.\install.ps1 -Tool cursor,gemini      # specific tools
-.\install.ps1 -All -Symlink            # symlinks (needs Developer Mode or admin; falls back to a junction)
-.\install.ps1 -List                    # show tools and paths
-.\install.ps1 -Tool claude -Uninstall
-.\install.ps1 -DryRun                  # print actions only
-```
-
-If script execution is blocked, run `powershell -ExecutionPolicy Bypass -File .\install.ps1 ...` once.
+The same command works on Windows. Paths go under `%USERPROFILE%` when that variable is set.
 The flags map one to one: `--tool`/`-Tool`, `--all`/`-All`, `--symlink`/`-Symlink`,
 `--uninstall`/`-Uninstall`, `--dry-run`/`-DryRun`, `--list`/`-List`.
 
@@ -150,7 +137,7 @@ same effect. Invoke it by name.
 
 ### Claude Code
 
-- Skill: `~/.claude/skills/persist-mode/SKILL.md` (`./install.sh --tool claude`), or per project
+- Skill: `~/.claude/skills/persist-mode/SKILL.md` (`node src/install-cli.ts --tool claude`), or per project
   in `.claude/skills/`.
 - Plugin marketplace (this repo is both a marketplace and a plugin):
   ```
@@ -162,38 +149,38 @@ same effect. Invoke it by name.
 ### OpenAI Codex
 
 - Plugin: `codex plugin marketplace add r3dlex/persist-mode`, then `codex plugin add persist-mode@persist-mode`. The repo marketplace is `.agents/plugins/marketplace.json`. The portable manifest is root `plugin.json`; `.codex-plugin/plugin.json` remains the compatibility manifest and points at `./skills/`.
-- Skill copy: `~/.agents/skills/persist-mode/` (`./install.sh --tool codex`), or `.agents/skills/` in a repo.
+- Skill copy: `~/.agents/skills/persist-mode/` (`node src/install-cli.ts --tool codex`), or `.agents/skills/` in a repo.
 - Invoke: `$persist-mode`. Implicit invocation is disabled in `agents/openai.yaml`.
 
 ### GitHub Copilot (CLI, cloud agent, VS Code agent mode, JetBrains)
 
-- Skill: `~/.copilot/skills/` or `~/.agents/skills/` (`./install.sh --tool copilot`); per project in
+- Skill: `~/.copilot/skills/` or `~/.agents/skills/` (`node src/install-cli.ts --tool copilot`); per project in
   `.github/skills/`, `.claude/skills/`, or `.agents/skills/`.
 - Prompt file (VS Code): copy `adapters/copilot/prompts/persist-mode.prompt.md` into your repo's
   `.github/prompts/` and run `/persist-mode` in chat.
 
 ### Cursor
 
-- Skill: `~/.cursor/skills/` (`./install.sh --tool cursor`) or `.cursor/skills/` / `.agents/skills/`
+- Skill: `~/.cursor/skills/` (`node src/install-cli.ts --tool cursor`) or `.cursor/skills/` / `.agents/skills/`
   per project. Invoke with `/persist-mode`. (Cursor also reads `~/.claude/skills` and
   `~/.agents/skills`, so the default install already works.)
 
 ### Gemini CLI
 
 - Skill: `~/.gemini/skills/` or `~/.agents/skills/`; plus a custom command
-  `~/.gemini/commands/persist-mode.toml` (`./install.sh --tool gemini`). Run `/persist-mode <task>`.
+  `~/.gemini/commands/persist-mode.toml` (`node src/install-cli.ts --tool gemini`). Run `/persist-mode <task>`.
 - Or: `gemini skills install https://github.com/r3dlex/persist-mode.git --path skills/persist-mode`
 
 ### Google Antigravity
 
 - App/IDE global skills: `~/.gemini/config/skills/`; Antigravity CLI: `~/.gemini/antigravity-cli/skills/`
-  (`./install.sh --tool antigravity`). Per workspace: `.agents/skills/`. Invoke with `/persist-mode`.
+  (`node src/install-cli.ts --tool antigravity`). Per workspace: `.agents/skills/`. Invoke with `/persist-mode`.
 
 ### OpenCode
 
-- V2 plugin: `opencode plugin add github:r3dlex/persist-mode`. `index.js` registers the canonical skill and the `/persist-mode` command. The skill stays explicitly invoked.
+- V2 plugin: `opencode plugin add github:r3dlex/persist-mode`. `index.ts` registers the canonical skill and the `/persist-mode` command. The skill stays explicitly invoked.
 - V1 (`opencode-ai` 1.x): the same entry's `server()` config hook adds the `skills/` directory and the `persist-mode` command. V1 `opencode plugin` installs an npm module name, not a git URL.
-- Copy install remains available: `./install.sh --tool opencode` copies the skill to `~/.config/opencode/skills/persist-mode/` and the command to `~/.config/opencode/commands/persist-mode.md`.
+- Copy install remains available: `node src/install-cli.ts --tool opencode` copies the skill to `~/.config/opencode/skills/persist-mode/` and the command to `~/.config/opencode/commands/persist-mode.md`.
 - Run `/persist-mode <task>`.
 
 ## Repository layout
@@ -207,32 +194,32 @@ adapters/                          GENERATED command/prompt files (OpenCode, Cop
 plugin.json                        Agent Plugins manifest used by Codex
 .codex-plugin/plugin.json          Codex compatibility manifest
 .agents/plugins/marketplace.json   Codex repo marketplace
-index.js                           OpenCode plugin entry (no package imports)
+index.ts                           OpenCode plugin entry (no package imports)
+src/install-cli.ts                 TypeScript copy installer
 package.json                       OpenCode package manifest, no dependencies
-install.sh / install.ps1           installers for macOS/Linux and Windows (same flags)
-tools/                             CI-only TypeScript tooling and lockfile
-tools/scripts/build-adapters.ts    regenerates adapters/ from SKILL.md (--check in CI)
-tools/scripts/validate-skill.ts    checks frontmatter, plugin manifests, and the OpenCode entry
-tools/scripts/test-install.ts      tests install.sh / install.ps1 in a temporary HOME
-docs/                              Reddit and LinkedIn launch-post drafts
+tools/                             CI-only TypeScript tooling
+docs/                              Reddit and LinkedIn launch-post drafts, plus the quality-gate ADR
 ```
 
 ## Contributing
 
-Edit only `skills/persist-mode/`. Tooling is TypeScript with strict types, run directly by Node 22.18+
-(native type stripping, no build step):
+Edit `skills/persist-mode/` for skill text. Source is TypeScript, run by Node 26 with no build step.
+Tooling lives in `tools/` so the root package stays dependency-free for plugin installs.
 
 ```bash
-cd tools
-npm ci
-npm run build              # regenerate adapters/
-npm test                   # tsc --noEmit, validate, sync check, install.sh test
-npm run test:install:ps1   # install.ps1 test (needs pwsh)
+pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+pnpm exec tsrs --noEmit
+pnpm exec biome ci
+pnpm exec vitest run --config tools/vitest.config.ts --coverage
+pnpm exec knip
+pnpm exec jscpd --config .jscpd.json index.ts src
+pnpm exec archgate check --strict
+pnpm exec stryker run stryker.config.json
 ```
 
-CI type-checks, validates the skill and plugin manifests, fails if `adapters/` is out of sync
-with the skill, and tests `install.sh` on Ubuntu and macOS and `install.ps1` on Windows.
-Installing the plugin does not run that tooling.
+CI runs those gates on the self-hosted Linux x64, Linux ARM64, and macOS ARM64 runners.
+Coverage must stay at or above 90% for lines, statements, branches, and functions.
+Installing the plugin does not install that tooling.
 
 ## License
 

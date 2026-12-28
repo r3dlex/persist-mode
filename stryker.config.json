@@ -1,0 +1,16 @@
+{
+  "$schema": "./tools/node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "vitest": { "configFile": "tools/vitest.config.stryker.ts", "pool": "forks" },
+  "mutate": ["index.ts", "src/install.ts", "src/exec.ts"],
+  "mutator": { "excludedMutations": ["StringLiteral", "ObjectLiteral", "ArrayDeclaration"] },
+  "thresholds": { "high": 80, "low": 60, "break": null },
+  "inPlace": true,
+  "incremental": false,
+  "timeoutFactor": 4,
+  "timeoutMS": 10000,
+  "dryRunTimeoutMinutes": 10,
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": { "fileName": ".persist-ci/mutation.json" }
+}

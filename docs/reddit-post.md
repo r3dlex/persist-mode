@@ -43,6 +43,6 @@ It pairs with deepen-prompt: deepen-prompt sharpens the task before a long run; 
 
 Honest limit: I have not yet trial-run this skill in Claude Code, Codex, Copilot, Cursor, Gemini CLI, Antigravity, or OpenCode. Treat it as a packaged procedure, not as evidence from those harnesses.
 
-It's free and MIT-licensed. `./install.sh` on macOS/Linux, `.\install.ps1` on Windows, or `/plugin marketplace add r3dlex/persist-mode` in Claude Code: https://github.com/r3dlex/persist-mode
+It's free and MIT-licensed. `node src/install-cli.ts`, or `/plugin marketplace add r3dlex/persist-mode` in Claude Code: https://github.com/r3dlex/persist-mode
 
 I'd especially like reports from anyone who runs it on a real ticket list, including where the loop skipped a gate or treated a missing check as green.
