@@ -1,0 +1,20 @@
+{
+  "name": "persist-mode",
+  "interface": {
+    "displayName": "persist-mode"
+  },
+  "plugins": [
+    {
+      "name": "persist-mode",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -100,6 +100,38 @@ if (!isRecord(plugin) || !isRecord(market)) {
   if (!names.includes(plugin["name"])) errors.push("marketplace.json entry name must equal plugin.json name");
 }
 
+const AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const rootPluginPath = join(ROOT, "plugin.json");
+const codexPluginPath = join(ROOT, ".codex-plugin/plugin.json");
+const codexMarketPath = join(ROOT, ".agents/plugins/marketplace.json");
+for (const path of [rootPluginPath, codexPluginPath, codexMarketPath]) {
+  if (!existsSync(path)) errors.push(`missing ${relative(ROOT, path)}`);
+}
+if (existsSync(rootPluginPath) && existsSync(codexPluginPath) && existsSync(codexMarketPath) && isRecord(plugin)) {
+  const rootPlugin: unknown = JSON.parse(readText(rootPluginPath));
+  const codexPlugin: unknown = JSON.parse(readText(codexPluginPath));
+  const codexMarket: unknown = JSON.parse(readText(codexMarketPath));
+  if (!isRecord(rootPlugin) || rootPlugin["$schema"] !== AGENT_PLUGIN_SCHEMA || rootPlugin["name"] !== plugin["name"]) {
+    errors.push("plugin.json must use the Agent Plugins 1.0.0 schema and the Claude plugin name");
+  }
+  if (!isRecord(codexPlugin) || codexPlugin["name"] !== plugin["name"] || codexPlugin["skills"] !== "./skills/") {
+    errors.push(".codex-plugin/plugin.json must name the plugin and point skills at ./skills/");
+  }
+  if (!isRecord(codexMarket) || typeof codexMarket["name"] !== "string") {
+    errors.push(".agents/plugins/marketplace.json must be a marketplace object with a name");
+  } else {
+    const entries: unknown[] = Array.isArray(codexMarket["plugins"]) ? codexMarket["plugins"] : [];
+    const entry = entries.find(isRecord);
+    const source = entry?.["source"];
+    if (!entry || entry["name"] !== plugin["name"] || !isRecord(source) || source["source"] !== "local" || source["path"] !== "./") {
+      errors.push(".agents/plugins/marketplace.json must list this plugin with source.path ./");
+    }
+  }
+  if (!existsSync(join(ROOT, "skills", "persist-mode", "SKILL.md"))) {
+    errors.push("canonical skills/persist-mode/SKILL.md is missing");
+  }
+}
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`ERROR: ${e}`);
   process.exit(1);

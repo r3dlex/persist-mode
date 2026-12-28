@@ -80,6 +80,41 @@ Either skill can be used alone. persist-mode does not require deepen-prompt.
 
 ## Install
 
+Plugin install, with no Node, npm, Python, or other skill required. Each harness
+loads the same `skills/persist-mode/` tree.
+
+Claude Code:
+
+```bash
+claude plugin marketplace add r3dlex/persist-mode
+claude plugin install persist-mode@persist-mode
+```
+
+Codex:
+
+```bash
+codex plugin marketplace add r3dlex/persist-mode
+codex plugin add persist-mode@persist-mode
+```
+
+OpenCode cannot register this skill through a zero-dependency plugin. Current
+OpenCode plugin APIs load a JavaScript module, and both the V1 API
+(`@opencode-ai/plugin`) and the V2 API (`@opencode/plugin`) need that package to
+add skills or commands. The native path is skill and command discovery:
+
+```bash
+git clone https://github.com/r3dlex/persist-mode.git
+cd persist-mode
+./install.sh --tool opencode
+```
+
+That copies `skills/persist-mode/` to `~/.config/opencode/skills/persist-mode/`
+and `adapters/opencode/commands/persist-mode.md` to
+`~/.config/opencode/commands/persist-mode.md`. No plugin package is installed.
+Invoke with `/persist-mode <task>`, or `@persist-mode` to load the skill.
+
+Copy install, for tools that are not using the plugin path above:
+
 macOS / Linux:
 
 ```bash
@@ -130,7 +165,8 @@ same effect. Invoke it by name.
 
 ### OpenAI Codex
 
-- Skill: `~/.agents/skills/persist-mode/` (`./install.sh --tool codex`), or `.agents/skills/` in a repo.
+- Plugin: `codex plugin marketplace add r3dlex/persist-mode`, then `codex plugin add persist-mode@persist-mode`. The repo marketplace is `.agents/plugins/marketplace.json`. The portable manifest is root `plugin.json`; `.codex-plugin/plugin.json` remains the compatibility manifest and points at `./skills/`.
+- Skill copy: `~/.agents/skills/persist-mode/` (`./install.sh --tool codex`), or `.agents/skills/` in a repo.
 - Invoke: `$persist-mode`. Implicit invocation is disabled in `agents/openai.yaml`.
 
 ### GitHub Copilot (CLI, cloud agent, VS Code agent mode, JetBrains)
@@ -159,9 +195,9 @@ same effect. Invoke it by name.
 
 ### OpenCode
 
-- Skill: `~/.config/opencode/skills/` (also reads `~/.claude/skills` and `~/.agents/skills`);
-  plus a command `~/.config/opencode/commands/persist-mode.md` (`./install.sh --tool opencode`).
-  Run `/persist-mode <task>`.
+- A zero-dependency OpenCode plugin cannot register this skill. V1 plugins are JavaScript modules loaded from `.opencode/plugins/` or an npm `plugin` entry. V2 plugins register skills only through `@opencode/plugin`. Neither path is used here.
+- Native discovery: `./install.sh --tool opencode` copies the canonical skill to `~/.config/opencode/skills/persist-mode/` and the command to `~/.config/opencode/commands/persist-mode.md`. OpenCode also reads `~/.claude/skills` and `~/.agents/skills`.
+- Run `/persist-mode <task>`.
 
 ## Repository layout
 
@@ -171,6 +207,9 @@ skills/persist-mode/references/    ledger, autonomy, gates, report, prior art
 skills/persist-mode/agents/        Codex openai.yaml (explicit invocation only)
 adapters/                          GENERATED command/prompt files (OpenCode, Copilot, Gemini CLI)
 .claude-plugin/                    Claude Code plugin + marketplace manifests
+plugin.json                        Agent Plugins manifest used by Codex
+.codex-plugin/plugin.json          Codex compatibility manifest
+.agents/plugins/marketplace.json   Codex repo marketplace
 install.sh / install.ps1           installers for macOS/Linux and Windows (same flags)
 scripts/build-adapters.ts          regenerates adapters/ from SKILL.md (--check in CI)
 scripts/validate-skill.ts          checks frontmatter against the Agent Skills spec
@@ -190,8 +229,9 @@ npm test                   # tsc --noEmit, validate, sync check, install.sh test
 npm run test:install:ps1   # install.ps1 test (needs pwsh)
 ```
 
-CI type-checks, validates, fails if `adapters/` is out of sync with the skill, and tests
-`install.sh` on Ubuntu and macOS and `install.ps1` on Windows.
+CI type-checks, validates the skill and plugin manifests, fails if `adapters/` is out of sync
+with the skill, and tests `install.sh` on Ubuntu and macOS and `install.ps1` on Windows.
+Installing the plugin does not run that tooling.
 
 ## License
 
