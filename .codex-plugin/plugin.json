@@ -1,0 +1,6 @@
+{
+  "name": "persist-mode",
+  "version": "1.0.0",
+  "description": "Carry an approved coding task through planning, shipping, verification, and review until checks pass, a budget ends, or a blocker needs the user.",
+  "skills": "./skills/"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "persist-mode",
+  "version": "1.0.0",
+  "description": "OpenCode plugin and Agent Skill for persistent, long-running coding work.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts"
+  }
+}

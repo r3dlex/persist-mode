@@ -1,0 +1,5 @@
+{
+  "domains": { "persist": "PM" },
+  "baseBranch": "origin/main",
+  "strict": true
+}
