@@ -13,7 +13,7 @@
     "coverage": "vitest run --config vitest.config.ts --coverage",
     "lint": "biome ci --config-path=.. ..",
     "knip": "knip --config ../knip.json",
-    "duplication": "jscpd --config ../.jscpd.json ../index.ts ../src",
+    "duplication": "jscpd --config ../.jscpd.json ../index.ts ../src ../tools",
     "mutation": "stryker run ../stryker.config.json"
   },
   "devDependencies": {

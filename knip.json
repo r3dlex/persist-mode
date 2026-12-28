@@ -7,7 +7,14 @@
       "ignoreDependencies": ["vitest", "@stryker-mutator/vitest-runner"]
     },
     "tools": {
-      "entry": ["gates.ts", "coverage.ts", "provision.ts", "vitest.config.ts", "vitest.config.stryker.ts"],
+      "entry": [
+        "gates.ts",
+        "coverage.ts",
+        "provision.ts",
+        "build-adapters.ts",
+        "vitest.config.ts",
+        "vitest.config.stryker.ts"
+      ],
       "project": ["**/*.ts"],
       "ignoreDependencies": ["c8", "lefthook", "@stryker-mutator/vitest-runner", "@stryker-mutator/core"]
     }

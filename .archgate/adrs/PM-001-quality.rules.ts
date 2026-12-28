@@ -168,6 +168,73 @@ export default {
         }
       },
     },
+    "workflow-security": {
+      description: "CI keeps self-hosted jobs off fork heads, cancels superseded runs, and pins actions",
+      async check(ctx) {
+        const file = ".github/workflows/ci.yml";
+        const text = await ctx.readFile(file);
+        const required = [
+          "github.event.pull_request.head.repo.full_name == github.repository",
+          "cancel-in-progress: true",
+          "persist-credentials: false",
+          "permissions:",
+          "contents: read",
+        ];
+        for (const needle of required) {
+          if (text.includes(needle)) continue;
+          ctx.report.violation({
+            message: `Workflow is missing ${needle}`,
+            file,
+            fix: "Keep the fork guard, concurrency cancellation, read-only permissions, and credential isolation",
+          });
+        }
+        if (/pull_request_target/u.test(text)) {
+          ctx.report.violation({
+            message: "pull_request_target is forbidden on self-hosted CI",
+            file,
+            fix: "Use pull_request with the fork head guard",
+          });
+        }
+        if (/^\s+push:\n(?:.*\n)*?\s+branches: \[[^\]]*cursor\//mu.test(text)) {
+          ctx.report.violation({
+            message: "Feature-branch pushes must not duplicate pull_request CI",
+            file,
+            fix: "Run push CI on main only",
+          });
+        }
+        for (const match of text.matchAll(/uses:\s+(\S+)/gu)) {
+          const action = match[1] ?? "";
+          if (/^[^@]+@[0-9a-f]{40}$/u.test(action)) continue;
+          ctx.report.violation({
+            message: `Action is not pinned to a full commit SHA: ${action}`,
+            file,
+            fix: "Pin every action to a 40-character commit SHA",
+          });
+        }
+      },
+    },
+    "independent-tool-assets": {
+      description:
+        "Checksum-locked tools come from upstream projects, and linux-arm64 Archgate is built from pinned source",
+      async check(ctx) {
+        const file = "tool-assets.json";
+        const text = await ctx.readFile(file);
+        if (text.includes("r3dlex/superman")) {
+          ctx.report.violation({
+            message: "Tool assets must not download from Superman",
+            file,
+            fix: "Build or fetch Archgate from an independent checksum-locked source",
+          });
+        }
+        if (!text.includes("https://github.com/archgate/cli/archive/refs/tags/v0.63.0.tar.gz")) {
+          ctx.report.violation({
+            message: "linux-arm64 Archgate must be built from the pinned upstream source archive",
+            file,
+            fix: "Pin the archgate/cli v0.63.0 source tarball and its SHA-256",
+          });
+        }
+      },
+    },
     "per-runner-install": {
       description: "Workflows isolate pnpm and tool installs under runner temp",
       async check(ctx) {

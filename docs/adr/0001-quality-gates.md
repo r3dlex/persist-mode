@@ -16,3 +16,7 @@ persist-mode keeps the same quality bar as the referenced Superman workflow, wit
 - `minimumReleaseAgeExclude` is forbidden.
 - Tracked docs and skills contain no recognizable secrets or personal data.
 - TypeScript source contains no prose comments.
+- Self-hosted CI skips pull requests whose head repository is not this repository.
+- Linux ARM64 builds Archgate from the pinned upstream source archive.
+- Mutation testing uses a blocking score threshold.
+- Generated adapters must match `skills/persist-mode/SKILL.md`.

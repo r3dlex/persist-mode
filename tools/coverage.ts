@@ -1,5 +1,4 @@
-const summaryPath = ".persist-ci/coverage/coverage-summary.json";
-const policyPath = "coverage.json";
+import { readFileSync } from "node:fs";
 
 interface Metric {
   pct: number;
@@ -16,17 +15,32 @@ interface Summary {
   };
 }
 
-const policy = JSON.parse(await Deno.readTextFile(policyPath)) as {
-  minimum: { lines: number; statements: number; branches: number; functions: number };
-};
-const summary = JSON.parse(await Deno.readTextFile(summaryPath)) as Summary;
-const names = ["lines", "statements", "branches", "functions"] as const;
-let failed = false;
-for (const name of names) {
-  const metric = summary.total[name];
-  const floor = policy.minimum[name];
-  const pct = metric.total === 0 ? 100 : (metric.covered / metric.total) * 100;
-  console.log(`${name}: ${metric.covered}/${metric.total} (${pct.toFixed(2)}%) floor ${floor}`);
-  if (pct + Number.EPSILON < floor) failed = true;
+export function evaluateCoverage(summaryText: string, policyText: string): { lines: string[]; failed: boolean } {
+  const policy = JSON.parse(policyText) as {
+    minimum: { lines: number; statements: number; branches: number; functions: number };
+  };
+  const summary = JSON.parse(summaryText) as Summary;
+  const names = ["lines", "statements", "branches", "functions"] as const;
+  const lines: string[] = [];
+  let failed = false;
+  for (const name of names) {
+    const metric = summary.total[name];
+    const floor = policy.minimum[name];
+    const pct = metric.total === 0 ? 100 : (metric.covered / metric.total) * 100;
+    lines.push(`${name}: ${metric.covered}/${metric.total} (${pct.toFixed(2)}%) floor ${floor}`);
+    if (pct + Number.EPSILON < floor) failed = true;
+  }
+  return { lines, failed };
 }
-if (failed) Deno.exit(1);
+
+export function runCoverageCli(
+  summaryPath = ".persist-ci/coverage/coverage-summary.json",
+  policyPath = "coverage.json",
+): number {
+  const result = evaluateCoverage(readFileSync(summaryPath, "utf8"), readFileSync(policyPath, "utf8"));
+  for (const line of result.lines) console.log(line);
+  return result.failed ? 1 : 0;
+}
+
+const entry = process.argv[1];
+if (entry?.endsWith("coverage.ts")) process.exit(runCoverageCli());

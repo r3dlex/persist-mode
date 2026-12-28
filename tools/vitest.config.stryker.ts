@@ -2,7 +2,7 @@ import { defineConfig, mergeConfig } from "vitest/config";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 import base from "./vitest.config.ts";
 
-class FastestFirst extends BaseSequencer {
+export class FastestFirst extends BaseSequencer {
   async sort(files: Array<TestSpecification>): Promise<Array<TestSpecification>> {
     const cache = this.ctx.cache;
     const root = this.ctx.config.root;

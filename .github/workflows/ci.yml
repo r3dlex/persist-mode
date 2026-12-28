@@ -4,14 +4,19 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, cursor/persist-mode-skill-70be]
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality:
     name: quality (${{ matrix.platform }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ fromJSON(matrix.runner) }}
     timeout-minutes: 45
     strategy:
@@ -49,14 +54,15 @@ jobs:
           EXPECTED_PLATFORM: ${{ matrix.platform }}
         run: node tools/provision.ts tools
       - run: node tools/gates.ts comments
+      - run: node tools/build-adapters.ts --check
       - run: archgate check --strict
       - run: tsrs --noEmit
       - run: biome ci
       - run: vitest run --config tools/vitest.config.ts --coverage
       - run: deno run --no-prompt --no-config --no-lock --no-npm --no-remote --allow-read tools/coverage.ts
       - run: knip
-      - run: jscpd --config .jscpd.json index.ts src
-      - name: Trivy
+      - run: jscpd --config .jscpd.json index.ts src tools
+      - name: Trivy filesystem scan for vulnerabilities, secrets, and misconfiguration
         if: matrix.platform == 'linux-x64'
         run: trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --include-dev-deps --exit-code 1 .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -69,6 +75,7 @@ jobs:
 
   mutation:
     name: mutation (linux-x64)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ["self-hosted", "Linux", "X64", "r3dlex-org"]
     timeout-minutes: 45
     steps:

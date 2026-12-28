@@ -10,8 +10,11 @@
       "sha256": "cafbb67308b06df13a03c6e5409026de9694d2092de439613d5946198fad1cd1"
     },
     "linux-arm64": {
-      "url": "https://github.com/r3dlex/superman/releases/download/archgate-v0.63.0-linux-arm64/archgate-linux-arm64.tar.gz",
-      "sha256": "df4947b90150fe5e19fc6eb636892e61ece6a0af279a485163c09577ae30d08a"
+      "sourceUrl": "https://github.com/archgate/cli/archive/refs/tags/v0.63.0.tar.gz",
+      "sourceSha256": "9174a5186e2ab179482ba5073cc762cc3e0deb6ec07f5042c9edf5b18f86742b",
+      "bunUrl": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip",
+      "bunSha256": "18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84",
+      "bunVersion": "1.4.5"
     }
   },
   "trivy": {

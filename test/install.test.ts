@@ -1,9 +1,19 @@
-import { existsSync, lstatSync, mkdtempSync, readlinkSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/exec.ts";
-import { main } from "../src/install.ts";
+import { listedTools, main } from "../src/install.ts";
 
 const homes: string[] = [];
 
@@ -25,12 +35,18 @@ function tempHome(): string {
 }
 
 describe("installer", () => {
-  it("prints help and the tool list", () => {
+  it("prints help and the tool list with destination paths", () => {
+    const home = tempHome();
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     expect(main(["--help"])).toBe(0);
     expect(main(["-h"])).toBe(0);
     expect(main(["--list"])).toBe(0);
-    expect(log.mock.calls.flat().join("\n")).toContain("--tool NAME");
+    expect(main(["-List"])).toBe(0);
+    const text = log.mock.calls.flat().join("\n");
+    expect(text).toContain("--tool NAME");
+    expect(text).toContain("claude");
+    expect(text).toContain(join(home, ".claude", "skills", "persist-mode"));
+    expect(listedTools()).toContain("cursor");
   });
 
   it("rejects unknown options and tools", () => {
@@ -41,6 +57,15 @@ describe("installer", () => {
     expect(main(["--tool", "nope"])).toBe(2);
     expect(error.mock.calls.flat().join("\n")).toContain("Unknown");
     expect(error.mock.calls.flat().join("\n")).toContain("--tool needs a value");
+  });
+
+  it("accepts Windows flag forms", () => {
+    const home = tempHome();
+    expect(main(["-Tool", "claude"])).toBe(0);
+    expect(existsSync(join(home, ".claude", "skills", "persist-mode", "SKILL.md"))).toBe(true);
+    expect(main(["-Tool:cursor", "-DryRun"])).toBe(0);
+    expect(main(["-All", "-Uninstall"])).toBe(0);
+    expect(existsSync(join(home, ".claude", "skills", "persist-mode"))).toBe(false);
   });
 
   it("installs the default tools, then uninstalls them", () => {
@@ -76,6 +101,50 @@ describe("installer", () => {
     expect(main(["--tool", "claude", "--uninstall"])).toBe(0);
   });
 
+  it("refuses to replace or delete a destination that is not persist-mode", () => {
+    const home = tempHome();
+    const dest = join(home, ".claude", "skills", "persist-mode");
+    mkdirSync(dest, { recursive: true });
+    writeFileSync(join(dest, "SKILL.md"), "name: other\n");
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(main(["--tool", "claude"])).toBe(1);
+    expect(readFileSync(join(dest, "SKILL.md"), "utf8")).toContain("other");
+    expect(main(["--tool", "claude", "--uninstall"])).toBe(1);
+    expect(existsSync(dest)).toBe(true);
+    expect(error.mock.calls.flat().join("\n")).toContain("Refusing");
+    expect(main(["--tool", "claude", "--force"])).toBe(0);
+    expect(readFileSync(join(dest, "SKILL.md"), "utf8")).toContain("name: persist-mode");
+  });
+
+  it("removes a persist-mode symlink without deleting its target", () => {
+    const home = tempHome();
+    const target = join(home, "skill-target");
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(target, "SKILL.md"), "name: persist-mode\n");
+    const dest = join(home, ".claude", "skills", "persist-mode");
+    mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+    symlinkSync(target, dest);
+    expect(main(["--tool", "claude", "--uninstall"])).toBe(0);
+    expect(existsSync(dest)).toBe(false);
+    expect(existsSync(join(target, "SKILL.md"))).toBe(true);
+  });
+
+  it("refuses a foreign symlink unless forced", () => {
+    const home = tempHome();
+    const target = join(home, "other");
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(target, "SKILL.md"), "name: other\n");
+    const dest = join(home, ".claude", "skills", "persist-mode");
+    mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+    symlinkSync(target, dest);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(main(["--tool", "claude", "--uninstall"])).toBe(1);
+    expect(lstatSync(dest).isSymbolicLink()).toBe(true);
+    expect(main(["--tool", "claude", "--force", "--uninstall"])).toBe(0);
+    expect(existsSync(dest)).toBe(false);
+    expect(existsSync(join(target, "SKILL.md"))).toBe(true);
+  });
+
   it("symlinks the skill and honors dry-run", () => {
     const home = tempHome();
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -109,6 +178,18 @@ describe("installer", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(main(["--tool", "claude"])).toBe(1);
     expect(error.mock.calls.flat().join("\n")).toContain("Cannot find");
+  });
+
+  it("replaces an owned command file and refuses a broken symlink", () => {
+    const home = tempHome();
+    expect(main(["--tool", "opencode"])).toBe(0);
+    expect(main(["--tool", "opencode"])).toBe(0);
+    const dest = join(home, ".claude", "skills", "persist-mode");
+    mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+    symlinkSync(join(home, "missing-skill"), dest);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(main(["--tool", "claude"])).toBe(1);
+    expect(lstatSync(dest).isSymbolicLink()).toBe(true);
   });
 
   it("runs the CLI entry", () => {

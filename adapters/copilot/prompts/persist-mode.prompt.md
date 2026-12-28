@@ -1,7 +1,7 @@
 ---
 description: Carry an approved coding task through planning, shipping, verification, and review until checks pass, a budget ends, or a blocker needs the user.
 ---
-<!-- GENERATED from skills/persist-mode/SKILL.md by tools/scripts/build-adapters.ts. Do not edit. -->
+<!-- GENERATED from skills/persist-mode/SKILL.md by tools/build-adapters.ts. Do not edit. -->
 
 # Persist mode
 

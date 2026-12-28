@@ -22,6 +22,8 @@
     "test/**/*.ts",
     "tools/gates.ts",
     "tools/provision.ts",
+    "tools/coverage.ts",
+    "tools/build-adapters.ts",
     ".archgate/adrs/*.rules.ts",
     "tools/vitest.config.ts",
     "tools/vitest.config.stryker.ts"
