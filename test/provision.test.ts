@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/exec.ts";
 import { buildArmArchgate, prepareEnvironment, provision, zipEntry } from "../tools/provision.ts";
@@ -38,6 +38,35 @@ afterEach(() => {
 
 function sha(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+function archiveZip(name: string, payload: Buffer): Buffer {
+  const nameBuf = Buffer.from(name);
+  const crc = crc32(payload);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(payload.length, 18);
+  local.writeUInt32LE(payload.length, 22);
+  local.writeUInt16LE(nameBuf.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(payload.length, 20);
+  central.writeUInt32LE(payload.length, 24);
+  central.writeUInt16LE(nameBuf.length, 28);
+  const localPart = Buffer.concat([local, nameBuf, payload]);
+  const centralPart = Buffer.concat([central, nameBuf]);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(centralPart.length, 12);
+  end.writeUInt32LE(localPart.length, 16);
+  return Buffer.concat([localPart, centralPart, end]);
 }
 
 function storedZip(name: string, payload: Buffer): Buffer {
@@ -115,12 +144,7 @@ describe("provision installs", () => {
     const trivyBytes = readFileSync(trivyTar);
 
     if (platform === "linux-arm64") {
-      const bunDir = join(root, "bun-linux-aarch64");
-      mkdirSync(bunDir);
-      writeFileSync(join(bunDir, "bun"), script('console.log("1.4.5")'), { mode: 0o755 });
-      const bunZipPath = join(root, "bun.zip");
-      run(["zip", "-q", "-r", bunZipPath, "bun-linux-aarch64"], root);
-      const bunZip = readFileSync(bunZipPath);
+      const bunZip = archiveZip("bun-linux-aarch64/bun", script('console.log("1.4.5")'));
       const sourceTar = join(root, "src.tar.gz");
       const sourceRoot = join(root, "cli-0.63.0");
       mkdirSync(join(sourceRoot, "src"), { recursive: true });
@@ -243,12 +267,7 @@ describe("provision installs", () => {
     mkdirSync(runnerTemp);
     const githubPath = join(root, "github-path");
     writeFileSync(githubPath, "");
-    const bunDir = join(root, "bun-linux-aarch64");
-    mkdirSync(bunDir);
-    writeFileSync(join(bunDir, "bun"), script('console.log("1.4.5")'), { mode: 0o755 });
-    const bunZipPath = join(root, "bun.zip");
-    run(["zip", "-q", "-r", bunZipPath, "bun-linux-aarch64"], root);
-    const bunZip = readFileSync(bunZipPath);
+    const bunZip = archiveZip("bun-linux-aarch64/bun", script('console.log("1.4.5")'));
     const sourceRoot = join(root, "cli-0.63.0");
     mkdirSync(join(sourceRoot, "src"), { recursive: true });
     writeFileSync(join(sourceRoot, "src", "cli.ts"), "export {}\n");
@@ -289,12 +308,7 @@ describe("provision installs", () => {
       writeFileSync(assetsPath, JSON.stringify({ archgate: {} }));
       prepareEnvironment();
       await expect(buildArmArchgate()).rejects.toThrow(/Missing/);
-      const emptyDir = join(root, "empty-bun");
-      mkdirSync(emptyDir);
-      writeFileSync(join(emptyDir, "readme.txt"), "no bun\n");
-      const emptyZipPath = join(root, "empty-bun.zip");
-      run(["zip", "-q", "-r", emptyZipPath, "empty-bun"], root);
-      const emptyBun = readFileSync(emptyZipPath);
+      const emptyBun = archiveZip("empty-bun/readme.txt", Buffer.from("no bun\n"));
       const sourceAgain = readFileSync(join(root, "src.tar.gz"));
       writeFileSync(
         assetsPath,
